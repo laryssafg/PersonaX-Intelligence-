@@ -1,0 +1,105 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  
+  --color-primary: #1E88E5;
+  --color-primary-dark: #0D2A6B;
+  --color-neon-cyan: #00E5FF;
+  --color-fundo: #0B1020;
+  --color-cards: #121A30;
+}
+
+@layer base {
+  body {
+    background: radial-gradient(120% 120% at 50% 10%, #0a1b3a 0%, #080c16 50%, #030408 100%);
+    color: #F1F5F9;
+    font-family: "Inter", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #030408;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(30, 136, 229, 0.2);
+  border-radius: 6px;
+  border: 2px solid #030408;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 229, 255, 0.5);
+}
+
+/* Glow effects */
+.glow-text-cyan {
+  text-shadow: 0 0 8px rgba(0, 229, 255, 0.5), 0 0 15px rgba(0, 229, 255, 0.2);
+}
+
+.glow-text-blue {
+  text-shadow: 0 0 8px rgba(30, 136, 229, 0.5), 0 0 15px rgba(30, 136, 229, 0.2);
+}
+
+.glow-border-cyan {
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.1);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+}
+
+.glow-border-blue {
+  box-shadow: 0 0 12px rgba(30, 136, 229, 0.1);
+  border: 1px solid rgba(30, 136, 229, 0.25);
+}
+
+.glow-btn-cyan:hover {
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+  background-color: #00E5FF;
+  color: #030408;
+}
+
+.glow-btn-blue:hover {
+  box-shadow: 0 0 15px rgba(30, 136, 229, 0.4);
+}
+
+/* Custom card style - Immersive UI Glassmorphism */
+.cyber-card {
+  background: rgba(18, 26, 48, 0.5);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(30, 136, 229, 0.15);
+  border-radius: 14px;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cyber-card:hover {
+  border-color: rgba(0, 229, 255, 0.3);
+  box-shadow: 0 8px 32px 0 rgba(0, 229, 255, 0.05), 0 0 15px rgba(30, 136, 229, 0.15);
+  transform: translateY(-2px);
+}
+
+/* Glow animations for futuristic theme */
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 3s infinite ease-in-out;
+}
+

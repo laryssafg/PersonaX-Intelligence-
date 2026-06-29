@@ -1,0 +1,6 @@
+{
+  "name": "PersonaX Intelligence",
+  "description": "Plataforma SaaS de inteligência artificial para análise de comportamento de clientes, segmentação preditiva e geração de campanhas de marketing estratégicas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
