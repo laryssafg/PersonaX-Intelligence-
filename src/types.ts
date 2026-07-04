@@ -1,20 +1,34 @@
 export interface Tenant {
   id: string;
-  name: string;
-  sector: string;
+  tenant_id: string; // generated automatic key, e.g. tenant_renner_001
+  name: string;      // Nome Fantasia
+  legal_name?: string; // Razão Social
+  cnpj?: string;
+  sector: string;    // Setor de Atuação
   plan: 'Basic' | 'Pro' | 'Enterprise';
+  status: 'Ativa' | 'Inativa' | 'Bloqueada';
   logo?: string;
   createdAt: string;
+  
+  // Seção 3 - Configurações da IA
+  sales_channel?: 'Loja Física' | 'E-commerce' | 'Marketplace' | 'Omnichannel';
+  currency?: 'BRL' | 'USD' | 'EUR';
+  timezone?: string;
+  language?: string;
+  ai_modules?: string[]; // e.g. ['segmentacao', 'recomendacoes', 'campanhas', 'social_media', 'advisor']
+  ai_sensitivity?: 'Conservadora' | 'Balanceada' | 'Agressiva';
 }
 
-export type UserRole = 'SUPER_ADMIN' | 'COMPANY_MANAGER';
+export type UserRole = 'super_admin' | 'manager' | 'marketing';
 
 export interface User {
   id: string;
   name: string;
   email: string;
+  phone?: string;
+  password_hash?: string; // or simulated password
   role: UserRole;
-  tenantId?: string; // Empty for Super Admin
+  company_id?: string | null; // Null or empty for super_admin
 }
 
 export interface Client {

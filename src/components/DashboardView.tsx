@@ -12,13 +12,19 @@ interface DashboardViewProps {
   purchases: Purchase[];
   insights: Insight[];
   tenantName: string;
+  role?: string;
 }
 
-export default function DashboardView({ clients, purchases, insights, tenantName }: DashboardViewProps) {
+export default function DashboardView({ clients, purchases, insights, tenantName, role }: DashboardViewProps) {
+  const isMarketing = role === "marketing";
+
   // Compute metrics
   const activeClients = clients.length;
   const totalRevenue = purchases.reduce((sum, p) => sum + p.amount, 0);
   const ticketMedio = purchases.length > 0 ? totalRevenue / purchases.length : 0;
+  
+  // Marketing alternate metrics
+  const avgScore = clients.length > 0 ? clients.reduce((sum, c) => sum + c.score, 0) / clients.length : 0;
   
   // Churn risk calculation: % of clients in Churn Risk segment
   const churnCount = clients.filter(c => c.segment === "Churn Risk").length;
@@ -28,10 +34,14 @@ export default function DashboardView({ clients, purchases, insights, tenantName
   const vipCount = clients.filter(c => c.segment === "VIP Elite").length;
   const simulatedROI = 3.2 + (vipCount * 0.3);
 
-  // Chart 1: Revenue by Category
+  // Chart 1: Revenue (or Unit Count for marketing) by Category
   const categoryMap: Record<string, number> = {};
   purchases.forEach(p => {
-    categoryMap[p.category] = (categoryMap[p.category] || 0) + p.amount;
+    if (isMarketing) {
+      categoryMap[p.category] = (categoryMap[p.category] || 0) + 1; // Unit count of orders
+    } else {
+      categoryMap[p.category] = (categoryMap[p.category] || 0) + p.amount; // Revenue
+    }
   });
   const categoryData = Object.entries(categoryMap).map(([name, value]) => ({ name, value }));
 
@@ -49,13 +59,23 @@ export default function DashboardView({ clients, purchases, insights, tenantName
     value: clients.filter(c => c.segment === seg).length
   })).filter(item => item.value > 0);
 
-  // Chart 3: Purchase History Line chart
-  // Group purchases by category or index for dynamic visualization
-  const lineData = purchases.slice(-10).map((p, idx) => ({
-    name: `Venda #${idx + 1}`,
-    valor: p.amount,
-    cliente: p.clientName.split(" ")[0]
-  }));
+  // Chart 3: Purchase History or Customer Score for Marketing
+  const lineData = purchases.slice(-10).map((p, idx) => {
+    if (isMarketing) {
+      const clientObj = clients.find(c => c.id === p.clientId || c.name === p.clientName);
+      return {
+        name: `Contato #${idx + 1}`,
+        valor: clientObj ? clientObj.score : 75,
+        cliente: p.clientName.split(" ")[0]
+      };
+    } else {
+      return {
+        name: `Venda #${idx + 1}`,
+        valor: p.amount,
+        cliente: p.clientName.split(" ")[0]
+      };
+    }
+  });
 
   return (
     <div className="space-y-6" id="dashboard-container">
@@ -63,10 +83,18 @@ export default function DashboardView({ clients, purchases, insights, tenantName
       <div className="flex flex-col md:flex-row md:items-center md:justify-between p-6 bg-gradient-to-r from-cards to-primary-dark/30 rounded-xl border border-primary-dark/40 shadow-neon-blue">
         <div>
           <h2 className="text-2xl font-display font-bold text-white tracking-tight">
-            Dashboard Executivo <span className="text-neon-cyan font-mono text-xl">PersonaX</span>
+            {isMarketing ? (
+              <>Dashboard de Marketing <span className="text-neon-cyan font-mono text-xl">PersonaX</span></>
+            ) : (
+              <>Dashboard Executivo <span className="text-neon-cyan font-mono text-xl">PersonaX</span></>
+            )}
           </h2>
           <p className="text-slate-400 text-sm mt-1">
-            Dados e insights preditivos em tempo real para a empresa <span className="text-white font-semibold">{tenantName}</span>
+            {isMarketing ? (
+              <>Visão focada em campanhas, engajamento e comportamento do consumidor para <span className="text-white font-semibold">{tenantName}</span></>
+            ) : (
+              <>Dados e insights preditivos em tempo real para a empresa <span className="text-white font-semibold">{tenantName}</span></>
+            )}
           </p>
         </div>
         <div className="mt-4 md:mt-0 flex items-center gap-2 bg-slate-900/60 backdrop-blur border border-neon-cyan/20 px-4 py-2 rounded-lg">
@@ -91,19 +119,31 @@ export default function DashboardView({ clients, purchases, insights, tenantName
           </div>
         </div>
 
-        {/* KPI 2: Average Ticket */}
+        {/* KPI 2: Average Ticket or Marketing Engagement */}
         <div className="cyber-card p-5 flex items-center justify-between" id="kpi-average-ticket">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Ticket Médio</p>
-            <h3 className="text-3xl font-display font-bold text-white mt-2 font-mono">
-              R$ {ticketMedio.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </h3>
-            <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1 font-mono">
-              <TrendingUp className="w-3 h-3" /> Faturamento total: R$ {totalRevenue.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-            <DollarSign className="w-6 h-6" />
+          {isMarketing ? (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Engajamento Base</p>
+              <h3 className="text-3xl font-display font-bold text-white mt-2 font-mono">
+                {avgScore.toFixed(0)}<span className="text-sm text-slate-400">/150</span>
+              </h3>
+              <p className="text-xs text-[#00E5FF] mt-1 flex items-center gap-1 font-mono">
+                <Sparkles className="w-3 h-3" /> Score RFM médio geral
+              </p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Ticket Médio</p>
+              <h3 className="text-3xl font-display font-bold text-white mt-2 font-mono">
+                R$ {ticketMedio.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </h3>
+              <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1 font-mono">
+                <TrendingUp className="w-3 h-3" /> Faturamento: R$ {totalRevenue.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}
+              </p>
+            </div>
+          )}
+          <div className={`p-3 rounded-lg border ${isMarketing ? "bg-cyan-500/10 border-cyan-500/20 text-[#00E5FF]" : "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"}`}>
+            {isMarketing ? <Tag className="w-6 h-6" /> : <DollarSign className="w-6 h-6" />}
           </div>
         </div>
 
@@ -145,7 +185,8 @@ export default function DashboardView({ clients, purchases, insights, tenantName
         {/* Chart 1: Line Chart (Timeline of purchases) */}
         <div className="cyber-card p-5 lg:col-span-2">
           <h4 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-            <span className="w-1.5 h-3 bg-primary rounded-full"></span> Vendas Recentes e Trajetória
+            <span className="w-1.5 h-3 bg-primary rounded-full"></span> 
+            {isMarketing ? "Curva de Engajamento RFM dos Clientes Recentes" : "Vendas Recentes e Trajetória"}
           </h4>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -165,7 +206,7 @@ export default function DashboardView({ clients, purchases, insights, tenantName
                   strokeWidth={3} 
                   dot={{ r: 4, fill: "#121A30", stroke: "#00E5FF", strokeWidth: 2 }}
                   activeDot={{ r: 6 }} 
-                  name="Valor da Compra (R$)"
+                  name={isMarketing ? "Score RFM do Cliente" : "Valor da Compra (R$)"}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -272,15 +313,15 @@ export default function DashboardView({ clients, purchases, insights, tenantName
           </div>
           <div className="border-t border-slate-800 pt-3 mt-4 text-center">
             <p className="text-[10px] text-slate-400">
-              💡 Dica: Registre compras na guia **Clientes** para acionar o recalculo instantâneo de segmentação.
+              💡 Dica: Planeje ações direcionadas para os segmentos na guia **Campanhas**.
             </p>
           </div>
         </div>
 
-        {/* Top Product Categories list */}
+        {/* Top Product Categories list (Adapted for Marketing to hide finances) */}
         <div className="cyber-card p-5">
           <h4 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-            <span className="w-1.5 h-3 bg-emerald-400 rounded-full"></span> Categorias de Vendas de Maior Volume
+            <span className="w-1.5 h-3 bg-emerald-400 rounded-full"></span> Categorias de Maior Volume de Conversão
           </h4>
           <div className="space-y-4">
             {categoryData.length === 0 ? (
@@ -289,8 +330,8 @@ export default function DashboardView({ clients, purchases, insights, tenantName
               </div>
             ) : (
               categoryData.slice(0, 5).map((cat, index) => {
-                const totalAmt = categoryData.reduce((s, d) => s + d.value, 0);
-                const percent = totalAmt > 0 ? (cat.value / totalAmt) * 100 : 0;
+                const totalVal = categoryData.reduce((s, d) => s + d.value, 0);
+                const percent = totalVal > 0 ? (cat.value / totalVal) * 100 : 0;
                 return (
                   <div key={cat.name} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
@@ -298,7 +339,7 @@ export default function DashboardView({ clients, purchases, insights, tenantName
                         <span className="text-slate-500 font-mono font-bold">#{index + 1}</span> {cat.name}
                       </span>
                       <span className="text-white font-mono font-bold">
-                        R$ {cat.value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {isMarketing ? `${cat.value} transações` : `R$ ${cat.value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                       </span>
                     </div>
                     {/* Progress Bar */}
@@ -309,7 +350,7 @@ export default function DashboardView({ clients, purchases, insights, tenantName
                       ></div>
                     </div>
                     <span className="text-[9px] text-slate-500 font-mono float-right">
-                      {percent.toFixed(1)}% do faturamento
+                      {percent.toFixed(1)}% do volume total
                     </span>
                   </div>
                 );

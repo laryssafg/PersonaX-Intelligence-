@@ -9,12 +9,17 @@ interface RelatoriosViewProps {
   purchases: Purchase[];
   campaigns: Campaign[];
   tenantName: string;
+  role?: string;
 }
 
 type ReportType = "sales" | "marketing" | "behavior";
 
-export default function RelatoriosView({ clients, purchases, campaigns, tenantName }: RelatoriosViewProps) {
-  const [activeReport, setActiveReport] = useState<ReportType>("sales");
+export default function RelatoriosView({ clients, purchases, campaigns, tenantName, role }: RelatoriosViewProps) {
+  const isMarketing = role === "marketing";
+  const [activeReport, setActiveReport] = useState<ReportType>(isMarketing ? "marketing" : "sales");
+
+  // Protection: force marketing role off sales report
+  const currentActiveReport = isMarketing && activeReport === "sales" ? "marketing" : activeReport;
 
   // Metrics calculations
   const totalRevenue = purchases.reduce((sum, p) => sum + p.amount, 0);
@@ -33,6 +38,12 @@ export default function RelatoriosView({ clients, purchases, campaigns, tenantNa
   const handlePrint = () => {
     window.print();
   };
+
+  const reportsList = [
+    { id: "sales", label: "Relatório de Vendas", desc: "Faturamento, ticket médio e categorias", icon: DollarSign, hidden: isMarketing },
+    { id: "marketing", label: "Relatório de Marketing", desc: "Campanhas, conversão e ROI", icon: Mail, hidden: false },
+    { id: "behavior", label: "Saúde de Comportamento", desc: "Índice de Churn e fidelidade", icon: Users, hidden: false }
+  ].filter(r => !r.hidden);
 
   return (
     <div className="space-y-6" id="reports-container">
@@ -56,25 +67,21 @@ export default function RelatoriosView({ clients, purchases, campaigns, tenantNa
       </div>
 
       {/* Switch Buttons - Hidden during printing */}
-      <div className="grid grid-cols-3 gap-3 no-print">
-        {[
-          { id: "sales", label: "Relatório de Vendas", desc: "Faturamento, ticket médio e categorias", icon: DollarSign },
-          { id: "marketing", label: "Relatório de Marketing", desc: "Campanhas, conversão e ROI", icon: Mail },
-          { id: "behavior", label: "Saúde de Comportamento", desc: "Índice de Churn e fidelidade", icon: Users }
-        ].map((rep) => {
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 no-print">
+        {reportsList.map((rep) => {
           const Icon = rep.icon;
           return (
             <button
               key={rep.id}
               onClick={() => setActiveReport(rep.id as ReportType)}
               className={`cyber-card p-4 text-left flex items-start gap-3 transition-all cursor-pointer ${
-                activeReport === rep.id 
+                currentActiveReport === rep.id 
                   ? "border-neon-cyan/50 bg-primary-dark/20 text-white" 
                   : "text-slate-400"
               }`}
               id={`btn-select-report-${rep.id}`}
             >
-              <div className={`p-2 rounded ${activeReport === rep.id ? "bg-neon-cyan/15 text-neon-cyan" : "bg-slate-900"}`}>
+              <div className={`p-2 rounded ${currentActiveReport === rep.id ? "bg-neon-cyan/15 text-neon-cyan" : "bg-slate-900"}`}>
                 <Icon className="w-5 h-5" />
               </div>
               <div className="overflow-hidden">
@@ -98,9 +105,9 @@ export default function RelatoriosView({ clients, purchases, campaigns, tenantNa
           <div>
             <span className="text-[10px] font-mono text-neon-cyan uppercase font-bold tracking-widest">Relatório Analítico Executivo</span>
             <h3 className="text-2xl font-display font-bold text-white mt-1">
-              {activeReport === "sales" && "Demonstrativo Financeiro de Vendas"}
-              {activeReport === "marketing" && "Auditoria de Campanhas e Conversão"}
-              {activeReport === "behavior" && "Auditoria de Comportamento e Fidelidade"}
+              {currentActiveReport === "sales" && "Demonstrativo Financeiro de Vendas"}
+              {currentActiveReport === "marketing" && "Auditoria de Campanhas e Conversão"}
+              {currentActiveReport === "behavior" && "Auditoria de Comportamento e Fidelidade"}
             </h3>
             <p className="text-xs text-slate-500 mt-1 font-mono">
               Empresa Relacionada: <span className="text-slate-300 font-semibold">{tenantName}</span> • Data de Emissão: {new Date().toLocaleDateString("pt-BR")}
@@ -113,7 +120,7 @@ export default function RelatoriosView({ clients, purchases, campaigns, tenantNa
         </div>
 
         {/* Dynamic Report Content based on selection */}
-        {activeReport === "sales" && (
+        {currentActiveReport === "sales" && (
           <div className="space-y-6">
             {/* Sales KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
